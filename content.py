@@ -1,0 +1,227 @@
+"""Lessons and puzzles for Chess Coach.
+
+Exercise types
+  move : one user move. Optional "kind": "mate1" (any checkmate), "check" (any check),
+         "accept_to": [squares], "ok": [uci...]. Default: must equal moves[0].
+  line : a sequence "moves" (uci). User plays one colour ("user": "w"/"b"), the app plays the rest.
+  quiz : multiple choice: "q", "choices", "answer" (index), "explain".
+
+To add your own lessons (e.g. from a book you own) append a dict to LESSONS below,
+or drop a JSON file with a list of lessons into the data folder as custom_lessons.json.
+"""
+
+START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+
+
+def mv(prompt, fen, moves, hint="", explain="", **kw):
+    d = {"type": "move", "prompt": prompt, "fen": fen, "moves": moves, "hint": hint, "explain": explain}
+    d.update(kw)
+    return d
+
+
+def line(prompt, moves, user="w", fen=START, hint="", explain=""):
+    return {"type": "line", "prompt": prompt, "fen": fen, "moves": moves, "user": user,
+            "hint": hint, "explain": explain}
+
+
+def quiz(q, choices, answer, explain=""):
+    return {"type": "quiz", "prompt": q, "choices": choices, "answer": answer, "explain": explain}
+
+
+LESSONS = [
+    # ---------------- LEVEL 1: how the pieces move ----------------
+    {"id": "rook", "level": 1, "icon": "🏰", "title": "The Rook",
+     "intro": ["The rook moves in straight lines: forward, backward, left or right, as far as it likes.",
+               "It captures by landing on an enemy piece. Rooks are worth about 5 pawns."],
+     "steps": [mv("Capture the black pawn with your rook!", "7k/8/8/8/p7/8/8/R3K3 w - - 0 1", ["a1a4"],
+                  "Rooks go straight. The pawn is on the same file (column).", "Straight line, boom! Captured.")]},
+    {"id": "bishop", "level": 1, "icon": "⛪", "title": "The Bishop",
+     "intro": ["The bishop moves diagonally, as far as it likes.",
+               "Each bishop stays on one colour of square forever. Bishops are worth about 3 pawns."],
+     "steps": [mv("Capture the black pawn with your bishop!", "k7/8/8/6p1/8/8/8/2B1K3 w - - 0 1", ["c1g5"],
+                  "Follow the diagonal up and to the right.", "Diagonal capture!")]},
+    {"id": "queen", "level": 1, "icon": "👑", "title": "The Queen",
+     "intro": ["The queen is the strongest piece: she moves like a rook AND a bishop.",
+               "She is worth about 9 pawns, so don't lose her carelessly!"],
+     "steps": [mv("Capture the black pawn with your queen!", "k7/8/3p4/8/8/8/8/3QK3 w - - 0 1", ["d1d6"],
+                  "Straight up the d-file.", "The queen goes anywhere in a line.")]},
+    {"id": "knight", "level": 1, "icon": "🐴", "title": "The Knight",
+     "intro": ["The knight moves in an L: two squares one way and one square sideways.",
+               "It is the only piece that can jump over others. Worth about 3 pawns."],
+     "steps": [mv("Jump your knight to capture the pawn!", "k7/8/8/8/8/5p2/8/4K1N1 w - - 0 1", ["g1f3"],
+                  "Two up, one left.", "Great jump!")]},
+    {"id": "pawn", "level": 1, "icon": "♙", "title": "The Pawn",
+     "intro": ["Pawns move straight forward one square (two from their starting square), but they capture diagonally.",
+               "Pawns are worth 1 point, but they can become something much bigger!"],
+     "steps": [mv("Capture the black pawn with your pawn!", "k7/8/8/3p4/4P3/8/8/4K3 w - - 0 1", ["e4d5"],
+                  "Pawns capture one square diagonally forward.", "Pawns capture diagonally.")]},
+    {"id": "check", "level": 1, "icon": "⚡", "title": "Giving Check",
+     "intro": ["When a piece attacks the enemy king, that is CHECK. The king must escape immediately.",
+               "You can escape by moving the king, blocking, or capturing the attacker."],
+     "steps": [mv("Give check to the black king!", "7k/8/8/8/8/8/8/R3K3 w - - 0 1", ["a1a8"],
+                  "Put your rook on the same rank (row) as the king.", "Check! Black must respond.", kind="check")]},
+    {"id": "mate_back", "level": 1, "icon": "🏁", "title": "Checkmate: The Back Rank",
+     "intro": ["Checkmate means the king is in check and cannot escape. The game is over!",
+               "A king trapped behind its own pawns is a classic target: the back-rank mate."],
+     "steps": [mv("Checkmate in one move!", "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1", ["a1a8"],
+                  "Your rook can reach the 8th rank.", "The pawns trapped their own king!", kind="mate1"),
+               mv("Checkmate in one move!", "6k1/5ppp/8/8/8/8/5PPP/3Q2K1 w - - 0 1", ["d1d8"],
+                  "Same idea with the queen.", "Back rank mate again.", kind="mate1")]},
+    {"id": "mate_queen", "level": 1, "icon": "💥", "title": "Queen and King Teamwork",
+     "intro": ["A queen protected by her king is very hard to stop. The king guards the queen, so the enemy king cannot capture her.",
+               "Always check: is the square next to the king covered?"],
+     "steps": [mv("Checkmate in one!", "7k/8/6K1/8/8/8/8/Q7 w - - 0 1", ["a1g7"],
+                  "The queen can travel the long diagonal.", "The king protects the queen.", kind="mate1"),
+               mv("Checkmate in one!", "k7/8/1K6/8/8/8/8/6Q1 w - - 0 1", ["g1g8"],
+                  "Mate on the back rank.", "The king takes away a7 and b7.", kind="mate1")]},
+    {"id": "castling", "level": 1, "icon": "🔄", "title": "Castling",
+     "intro": ["Castling moves your king two squares toward a rook, and the rook jumps over to the other side.",
+               "You can castle only if neither piece has moved, nothing is in between, and the king is not in check or passing through check.",
+               "To castle, move your KING two squares."],
+     "steps": [mv("Castle kingside (short)!", "4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1", ["e1g1"],
+                  "Move the king two squares to the right.", "King safe and rook active.")]},
+    {"id": "enpassant", "level": 1, "icon": "👻", "title": "En Passant",
+     "intro": ["If an enemy pawn jumps two squares and lands next to your pawn, you may capture it as if it had moved only one square.",
+               "You must do it right away or lose the chance."],
+     "steps": [mv("Black just played d7-d5. Capture en passant!", "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", ["e5d6"],
+                  "Capture diagonally to d6.", "The special pawn capture!")]},
+    {"id": "promotion", "level": 1, "icon": "🎉", "title": "Promotion",
+     "intro": ["A pawn reaching the far end of the board turns into a queen, rook, bishop or knight (almost always a queen).",
+               "That is why even small pawns are precious."],
+     "steps": [mv("Promote your pawn!", "8/P6k/8/8/8/8/8/K7 w - - 0 1", ["a7a8q"],
+                  "One step forward.", "A brand new queen!", accept_to=["a8"])]},
+    {"id": "stalemate", "level": 1, "icon": "😬", "title": "Beware of Stalemate",
+     "intro": ["If the player to move has NO legal move but is NOT in check, it is a draw called stalemate.",
+               "When you are winning, always leave the enemy king a square, or give checkmate."],
+     "steps": [mv("Find the checkmate (not stalemate!).", "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1", ["f7g7"],
+                  "Look for a move that gives check.", "Mate, not a draw. Nicely done.", kind="mate1")]},
+
+    # ---------------- LEVEL 2: first tactics ----------------
+    {"id": "free_piece", "level": 2, "icon": "🎁", "title": "Take Free Pieces",
+     "intro": ["Before every move, ask: Is anything of theirs undefended? Is anything of mine hanging?",
+               "Hanging means a piece can be captured for free."],
+     "steps": [mv("Black left the queen hanging. Take it!", "k7/8/8/3q4/8/8/8/3RK3 w - - 0 1", ["d1d5"],
+                  "Your rook attacks along the d-file.", "Always look for free material!")]},
+    {"id": "fork", "level": 2, "icon": "🍴", "title": "The Fork",
+     "intro": ["A fork is one piece attacking two or more targets at once. Knights are the best forkers because they attack in L-shapes.",
+               "The opponent can only save one thing."],
+     "steps": [mv("Fork the king and rook with your knight!", "r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1", ["d5c7"],
+                  "Find the square attacking both e8 and a8.", "Check and attack on the rook: you win it.")]},
+    {"id": "pin", "level": 2, "icon": "📌", "title": "The Pin",
+     "intro": ["A pin attacks a piece that cannot move without exposing something more valuable behind it.",
+               "If the piece behind is the king, the pinned piece is not allowed to move at all (absolute pin)."],
+     "steps": [mv("Pin the black knight to the king!", "4k3/8/2n5/8/8/8/8/4KB2 w - - 0 1", ["f1b5"],
+                  "Bishop to b5, with the knight in the middle and the king behind.", "The knight is pinned!")]},
+    {"id": "skewer", "level": 2, "icon": "🍢", "title": "The Skewer",
+     "intro": ["A skewer is the opposite of a pin: you attack the valuable piece first. It must move, and you capture what is behind it."],
+     "steps": [mv("Skewer the king and the queen with your rook!", "8/8/8/q2k4/8/8/8/6KR w - - 0 1", ["h1h5"],
+                  "Check along the 5th rank.", "King must move, then Rxa5.")]},
+    {"id": "mate2_ladder", "level": 2, "icon": "🪜", "title": "Ladder Mate (Two Rooks)",
+     "intro": ["Two rooks can checkmate by taking turns: one cuts off a rank, the other delivers the check. Like climbing a ladder."],
+     "steps": [line("Mate in two: play the rooks!", ["a2a7", "h8g8", "b1b8"],
+                    fen="7k/8/8/8/8/8/R7/1R4K1 w - - 0 1", hint="First cut off the 7th rank.", explain="The ladder mate.")]},
+    {"id": "opening_principles", "level": 2, "icon": "📖", "title": "Opening Principles",
+     "intro": ["1) Control the centre with pawns (e4, d4). 2) Develop knights and bishops. 3) Castle early. 4) Do not move the same piece twice without a reason. 5) Do not bring the queen out too early."],
+     "steps": [quiz("What should you do in the first 10 moves?",
+                    ["Win pawns on the edge", "Control the centre, develop pieces and castle", "Move the queen out to attack", "Push all the pawns"], 1,
+                    "Centre, development, king safety."),
+               quiz("Which opening move fights for the centre?", ["a2-a3", "h2-h4", "e2-e4", "Ra1-a2"], 2, "Pawn to e4 or d4 takes central space."),
+               line("Play the classic start as White: 1.e4 e5 2.Nf3 Nc6 3.Bc4 (Italian).", ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4"],
+                    hint="Centre pawn, knight, then bishop.", explain="Centre, knight, bishop: textbook!")]},
+    {"id": "scholars", "level": 2, "icon": "🛡️", "title": "Stop the Scholar's Mate",
+     "intro": ["Beginners love 1.e4 e5 2.Qh5 and 3.Bc4 aiming at f7. If you defend f7 or chase the queen with Nf6, you will be fine.",
+               "Playing ...g6 attacks the queen and blocks the diagonal."],
+     "steps": [line("You are Black. Defend against the early queen attack.", ["e2e4", "e7e5", "d1h5", "b8c6", "f1c4", "g7g6", "h5f3", "g8f6"], user="b",
+                    hint="Hit the queen with a pawn.", explain="Your king is safe and you developed with tempo.")]},
+
+    # ---------------- LEVEL 3: openings, endings, patterns ----------------
+    {"id": "italian", "level": 3, "icon": "🇮🇹", "title": "Italian Game",
+     "intro": ["1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5. White aims at f7; both sides develop. Then c3 and d4 to take the centre."],
+     "steps": [line("Play the Italian as White.", ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d2d4"],
+                    hint="Remember: c3 prepares d4.", explain="Now the centre is open and your pieces are ready."),
+               quiz("What square does the Italian bishop target?", ["f7", "h7", "a7", "d5"], 0, "f7 is the weakest square early.")]},
+    {"id": "queens_gambit", "level": 3, "icon": "♕", "title": "Queen's Gambit",
+     "intro": ["1.d4 d5 2.c4. White offers a pawn to deflect Black's centre pawn. If Black takes (QGA) White develops and wins it back. If Black defends with e6 (QGD), it is solid."],
+     "steps": [line("Play the Queen's Gambit Declined as White.", ["d2d4", "d7d5", "c2c4", "e7e6", "b1c3", "g8f6", "c1g5", "f8e7"],
+                    hint="Pawns first, then develop.", explain="Classic Queen's Gambit Declined setup.")]},
+    {"id": "london", "level": 3, "icon": "🎡", "title": "London System",
+     "intro": ["An easy-to-learn setup for White: d4, Bf4, e3, Nf3, c3, Bd3, Nbd2, O-O. You can play it against almost anything."],
+     "steps": [line("Set up the London System.", ["d2d4", "d7d5", "c1f4", "g8f6", "e2e3", "e7e6", "g1f3", "f8d6"],
+                    hint="Develop the bishop before e3.", explain="The bishop is outside the pawn chain.")]},
+    {"id": "caro_kann", "level": 3, "icon": "🛡️", "title": "Caro-Kann (Black vs 1.e4)",
+     "intro": ["1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Bf5. Solid structure and the light-squared bishop gets out before ...e6."],
+     "steps": [line("Play the Caro-Kann as Black.", ["e2e4", "c7c6", "d2d4", "d7d5", "b1c3", "d5e4", "c3e4", "c8f5"], user="b",
+                    hint="Pawn to c6 supports d5.", explain="Solid and healthy.")]},
+    {"id": "sicilian", "level": 3, "icon": "🌋", "title": "Sicilian Defence (Black vs 1.e4)",
+     "intro": ["1.e4 c5. Black fights for the centre from the side and plays for a win. After 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 a6 you have the Najdorf."],
+     "steps": [line("Play the Sicilian as Black.", ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "a7a6"], user="b",
+                    hint="Take back on d4 after d4.", explain="Unbalanced, exciting chess.")]},
+    {"id": "mate_rook", "level": 3, "icon": "🏹", "title": "Rook and King Mate",
+     "intro": ["With a king and rook against a bare king you push the enemy king to the edge using the rook, then use your king for the final mate."],
+     "steps": [mv("Checkmate in one!", "k7/8/1K6/8/8/8/8/7R w - - 0 1", ["h1h8"], "Check on the back rank.", "King and rook mate.", kind="mate1")]},
+    {"id": "king_safety", "level": 3, "icon": "🏯", "title": "Keeping Your King Safe",
+     "intro": ["Castle early, keep pawns in front of the king, and avoid opening files toward your own king."],
+     "steps": [quiz("Which castling is usually safer to start with?", ["Whichever is available quickly", "Never castle", "Only castle in the endgame", "Castle after moving the king"], 0,
+                    "Early castling protects the king and activates the rook."),
+               quiz("Before every move, a good blunder check asks:", ["Can I attack?", "What does this move leave undefended?", "How fast can I play?", "Can I move the queen?"], 1,
+                    "Check what your move leaves hanging and what your opponent threatens.")]},
+    {"id": "tactics_review", "level": 3, "icon": "🧩", "title": "Tactics Warm-up",
+     "intro": ["Time for a mixed review of forks, pins and mates."],
+     "steps": [mv("Fork!", "r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1", ["d5c7"], "", "Knight fork."),
+               mv("Skewer!", "8/8/8/q2k4/8/8/8/6KR w - - 0 1", ["h1h5"], "", "Skewer."),
+               mv("Checkmate in one!", "7k/8/6K1/8/8/8/8/Q7 w - - 0 1", ["a1g7"], "", "Queen and king.", kind="mate1")]},
+
+    # ---------------- LEVEL 4: stronger ideas ----------------
+    {"id": "discovered", "level": 4, "icon": "🎭", "title": "Discovered Attack",
+     "intro": ["Move one piece and uncover an attack from another piece behind it. If the moving piece also makes a threat, the opponent faces two problems."],
+     "steps": [mv("Discover check and win the queen!", "4k3/7q/8/8/4B3/8/8/4R1K1 w - - 0 1", ["e4h7"],
+                  "The bishop moves away with a capture.", "Check from the rook, queen taken by the bishop.")]},
+    {"id": "smothered", "level": 4, "icon": "🧣", "title": "Smothered Mate",
+     "intro": ["A knight can checkmate a king that is surrounded by its own pieces. This is a favourite trap."],
+     "steps": [mv("Checkmate with the knight!", "6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1", ["g5f7"], "Look for the square attacking h8.", "The king smothered by its own pieces.", kind="mate1")]},
+    {"id": "decoy", "level": 4, "icon": "🎣", "title": "Decoy and Back-Rank Combination",
+     "intro": ["Sacrifice a piece to drag a defender away, then deliver mate. Here: queen to d8 forces the rook to capture, and the rook on d1 mates."],
+     "steps": [line("Mate in two: sacrifice your queen!", ["d3d8", "f8d8", "d1d8"], fen="5rk1/5ppp/8/8/8/3Q4/8/3R2K1 w - - 0 1", hint="Queen to d8.", explain="Decoy! The rook left f8.")]},
+    {"id": "ruy_lopez", "level": 4, "icon": "🧙", "title": "Ruy Lopez",
+     "intro": ["1.e4 e5 2.Nf3 Nc6 3.Bb5. White pressures the knight that defends e5. After 3...a6 4.Ba4 Nf6 5.O-O Be7 the game is classical."],
+     "steps": [line("Play the Ruy Lopez as White.", ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5a4", "g8f6", "e1g1", "f8e7"], hint="Castle on move 5.", explain="The foundation of grandmaster chess.")]},
+    {"id": "french", "level": 4, "icon": "🥖", "title": "French Defence",
+     "intro": ["1.e4 e6 2.d4 d5. Black builds a solid pawn chain and counterattacks the centre with ...c5. The light-squared bishop is the problem piece."],
+     "steps": [line("Play the French as Black.", ["e2e4", "e7e6", "d2d4", "d7d5", "b1c3", "g8f6", "c1g5", "f8e7"], user="b", hint="e6 supports d5.", explain="Solid with counterplay.")]},
+    {"id": "opposition", "level": 4, "icon": "🤺", "title": "Opposition (King Endgames)",
+     "intro": ["In pawn endings the kings fight for key squares. Opposition: the kings face each other with one empty square between, and the player who must move gives way."],
+     "steps": [quiz("What is 'the opposition'?", ["Kings on adjacent squares", "Kings face each other with one square between and the opponent must move", "A rook on the 7th rank", "Two connected pawns"], 1,
+                    "The side NOT to move holds the opposition."),
+               quiz("A pawn with no enemy pawns ahead of it on its file or neighbouring files is a:", ["Doubled pawn", "Isolated pawn", "Passed pawn", "Backward pawn"], 2,
+                    "Passed pawns are very dangerous in endings."),
+               quiz("In the endgame the king should be:", ["Hidden in the corner", "An active fighting piece", "Behind its pawns", "Never moved"], 1, "No queens: the king becomes strong.")]},
+    {"id": "strategy_basics", "level": 4, "icon": "🗺️", "title": "Strategy Basics",
+     "intro": ["Rooks love open files. Knights love outposts in the centre. Trade pieces when ahead, avoid trades when behind. Make a plan, even a small one."],
+     "steps": [quiz("Where do rooks belong?", ["Behind your pawns", "On open files", "Next to the king always", "In the corner"], 1, "Open files let the rook invade."),
+               quiz("When you are ahead in material you should usually:", ["Trade pieces", "Avoid trades", "Attack the queen", "Move the king out"], 0, "Fewer pieces means less risk and more advantage.")]},
+]
+
+# Single-move tactical puzzles used for placement tests and practice. rating = approximate difficulty.
+PUZZLES = [
+    {"id": "p_pawn_take", "rating": 300, "theme": "capture", "fen": "7k/8/8/8/p7/8/8/R3K3 w - - 0 1", "moves": ["a1a4"], "kind": None, "prompt": "Win a pawn."},
+    {"id": "p_give_check", "rating": 350, "theme": "check", "fen": "7k/8/8/8/8/8/8/R3K3 w - - 0 1", "moves": ["a1a8"], "kind": "check", "prompt": "Give check."},
+    {"id": "p_free_queen", "rating": 450, "theme": "hanging", "fen": "k7/8/8/3q4/8/8/8/3RK3 w - - 0 1", "moves": ["d1d5"], "kind": None, "prompt": "Win the queen."},
+    {"id": "p_back_rook", "rating": 500, "theme": "mate1", "fen": "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1", "moves": ["a1a8"], "kind": "mate1", "prompt": "Checkmate in one."},
+    {"id": "p_qg7", "rating": 600, "theme": "mate1", "fen": "7k/8/6K1/8/8/8/8/Q7 w - - 0 1", "moves": ["a1g7"], "kind": "mate1", "prompt": "Checkmate in one."},
+    {"id": "p_back_queen", "rating": 650, "theme": "mate1", "fen": "6k1/5ppp/8/8/8/8/5PPP/3Q2K1 w - - 0 1", "moves": ["d1d8"], "kind": "mate1", "prompt": "Checkmate in one."},
+    {"id": "p_fork", "rating": 800, "theme": "fork", "fen": "r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1", "moves": ["d5c7"], "kind": None, "prompt": "Win material with a fork."},
+    {"id": "p_pin", "rating": 900, "theme": "pin", "fen": "4k3/8/2n5/8/8/8/8/4KB2 w - - 0 1", "moves": ["f1b5"], "kind": None, "prompt": "Pin the knight."},
+    {"id": "p_ladder", "rating": 950, "theme": "mate2", "fen": "7k/8/8/8/8/8/R7/1R4K1 w - - 0 1", "moves": ["a2a7", "h8g8", "b1b8"], "kind": None, "prompt": "Mate in two."},
+    {"id": "p_skewer", "rating": 1000, "theme": "skewer", "fen": "8/8/8/q2k4/8/8/8/6KR w - - 0 1", "moves": ["h1h5"], "kind": None, "prompt": "Win the queen with a skewer."},
+    {"id": "p_smothered", "rating": 1100, "theme": "mate1", "fen": "6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1", "moves": ["g5f7"], "kind": "mate1", "prompt": "Checkmate in one."},
+    {"id": "p_discovered", "rating": 1200, "theme": "discovered", "fen": "4k3/7q/8/8/4B3/8/8/4R1K1 w - - 0 1", "moves": ["e4h7"], "kind": None, "prompt": "Win the queen with a discovery."},
+    {"id": "p_decoy", "rating": 1300, "theme": "decoy", "fen": "5rk1/5ppp/8/8/8/3Q4/8/3R2K1 w - - 0 1", "moves": ["d3d8", "f8d8", "d1d8"], "kind": None, "prompt": "Mate in two (sacrifice!)."},
+]
+
+# Map weak themes to lessons to review.
+THEME_LESSONS = {
+    "capture": ["rook", "free_piece"], "check": ["check"], "hanging": ["free_piece"],
+    "mate1": ["mate_back", "mate_queen", "smothered"], "mate2": ["mate2_ladder", "decoy"],
+    "fork": ["fork"], "pin": ["pin"], "skewer": ["skewer"],
+    "discovered": ["discovered"], "decoy": ["decoy"],
+}
