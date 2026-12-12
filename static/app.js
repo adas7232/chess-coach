@@ -519,4 +519,12 @@ views.me = async () => {
   };
 };
 
-go("login");
+const qp = new URLSearchParams(location.search);
+if (qp.get("player")) {
+  player = qp.get("player");
+  $("#nav").hidden = false;
+  $("#who").innerHTML = `👤 ${esc(player)} <button class="big alt" style="padding:2px 10px;font-size:14px" id="sw">switch</button>`;
+  go(qp.get("view") || "home");
+} else {
+  go("login");
+}
